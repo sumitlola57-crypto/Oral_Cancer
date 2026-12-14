@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentry — Clinical Oral Screening &amp; Triage</title>
+<link rel="icon" type="image/png" href="static/sentry-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#111827;
+    --ink-muted:#6B7280;
+    --navy:#0B0F14;
+    --teal-deep:#111827;
+    --teal:#16A34A;
+    --teal-accent:#65A30D;
+    --mint:#DFF5C8;
+    --mint-soft:#EEF9E3;
+    --sky-soft:#E4F1FE;
+    --sage:#CBD5E1;
+    --sage-pale:#F3F8F1;
+    --cream:#FAFBF9;
+    --card:#FFFFFF;
+    --line:#E6EAE8;
+    --amber:#B45309;
+    --amber-pale:#FEF3C7;
+    --alert:#BE123C;
+    --alert-pale:#FFE4E6;
+    --good:#15803D;
+    --good-pale:#E9F7DF;
+    --radius:22px;
+    --shadow-sm:0 2px 10px rgba(15,23,42,0.04);
+    --shadow-md:0 14px 40px rgba(15,23,42,0.06);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(60% 45% at 78% 88%, rgba(182, 232, 165, 0.45), transparent 70%),
+      radial-gradient(50% 45% at 92% 72%, rgba(173, 216, 246, 0.48), transparent 70%),
+      radial-gradient(45% 40% at 12% 85%, rgba(204, 236, 210, 0.35), transparent 70%),
+      var(--cream);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:'Plus Jakarta Sans','Inter',sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  body:not(.authed){overflow:hidden;}
+  h1,h2,h3,h4{
+    font-family:'Plus Jakarta Sans','Inter',sans-serif;
+    font-weight:700;
+    letter-spacing:-0.03em;
+    margin:0;
+    color:var(--navy);
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* ============ AUTH-FIRST PORTAL SCREEN ============ */
+  #authScreen{
+    position:fixed;inset:0;z-index:300;
+    background:
+      radial-gradient(55% 45% at 80% 85%, rgba(182, 232, 165, 0.48), transparent 70%),
+      radial-gradient(45% 45% at 20% 80%, rgba(173, 216, 246, 0.42), transparent 70%),
+      #FAFBF9;
+    overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:24px;
+    transition:opacity .25s ease;
+  }
+  #authScreen.leaving{opacity:0;pointer-events:none;}
+  .auth-bg{display:none;}
+  .anim{opacity:1;}
+  .auth-shell{
+    position:relative;z-index:1;
+    width:100%;max-width:460px;margin:auto;
+  }
+  .auth-showcase{display:none;}
+  .auth-card{
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(16px);
+    border:1px solid var(--line);
+    border-radius:26px;padding:36px 34px;width:100%;
+    box-shadow:0 24px 64px rgba(15,23,42,0.08);
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .auth-card.shake{animation:shake .38s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+  .auth-top-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;}
+  .auth-logo-full{height:44px;width:auto;max-width:210px;object-fit:contain;display:block;}
+  .auth-portal-badge{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11.5px;font-weight:600;color:var(--good);
+    background:var(--mint-soft);padding:5px 12px;border-radius:999px;border:1px solid #D9F0C7;
+  }
+  .auth-portal-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--teal-accent);}
+  .auth-card h2{font-size:25px;margin-bottom:6px;letter-spacing:-0.03em;}
+  .auth-sub{font-size:13.5px;color:var(--ink-muted);margin-bottom:20px;}
+  .auth-tabs{position:relative;display:flex;background:#F3F5F4;border-radius:999px;padding:4px;margin-bottom:18px;}
+  .auth-tab{position:relative;z-index:1;flex:1;background:none;border:none;padding:9px;font-weight:600;font-size:13.5px;color:var(--ink-muted);cursor:pointer;font-family:inherit;transition:color .2s;}
+  .auth-tab.active{color:var(--navy);}
+  .tab-pill{position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);background:#fff;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:transform .28s cubic-bezier(.2,.7,.3,1);}
+  .auth-tabs.register .tab-pill{transform:translateX(100%);}
+  .auth-error{display:none;background:var(--alert-pale);color:var(--alert);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px;}
+  .auth-error.active{display:block;}
+  .auth-error button{background:none;border:none;color:var(--navy);font-weight:700;text-decoration:underline;cursor:pointer;padding:0;margin-left:6px;font-size:12.5px;}
+  .auth-row-2{display:grid;grid-template-columns:1.25fr 0.75fr;gap:12px;}
+  .auth-field{margin-bottom:13px;}
+  .auth-field label{display:block;font-size:12.5px;font-weight:600;color:var(--navy);margin-bottom:5px;}
+  .auth-field input{width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);font-family:inherit;font-size:14px;background:#fff;transition:border-color .2s, box-shadow .2s;}
+  .auth-field input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(17,24,39,.07);}
+  .pw-wrap{position:relative;}
+  .pw-wrap input{padding-right:60px;}
+  .pw-toggle{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    background:#F3F5F4;border:none;border-radius:999px;
+    padding:5px 10px;font-size:11px;font-weight:600;color:var(--ink-muted);cursor:pointer;
+  }
+  .pw-toggle:hover{color:var(--navy);}
+  #nameField, #mobileField, #ageAuthField{display:none;}
+  .auth-card.register #nameField,
+  .auth-card.register #mobileField,
+  .auth-card.register #ageAuthField{display:block;}
+
+  .btn{
+    font-family:inherit;font-weight:600;font-size:14px;padding:12px 24px;
+    border-radius:999px;border:none;cursor:pointer;transition:all .16s ease;
+    position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary{background:var(--navy);color:#fff;box-shadow:0 6px 18px rgba(11,15,20,0.16);}
+  .btn-primary:hover:not(:disabled){background:#1F2937;transform:translateY(-1px);box-shadow:0 10px 24px rgba(11,15,20,0.2);}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-ghost{background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:var(--shadow-sm);}
+  .btn-ghost:hover{border-color:#CBD5E1;background:#F9FAFB;transform:translateY(-1px);}
+  #authSubmit{width:100%;margin-top:6px;padding:13px 24px;}
+  #authSubmit .btn-spin{display:none;position:absolute;inset:0;margin:auto;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;}
+  #authSubmit.loading .btn-label{opacity:0;}
+  #authSubmit.loading .btn-spin{display:block;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .guest-row{text-align:center;margin-top:16px;}
+  .guest-row button{background:none;border:none;color:var(--ink-muted);font-size:13px;font-weight:600;cursor:pointer;}
+  .guest-row button:hover{color:var(--navy);text-decoration:underline;}
+  .auth-fine{text-align:center;font-size:11.5px;color:var(--ink-muted);margin:14px 0 0;padding-top:12px;border-top:1px solid #F1F5F9;}
+
+  @media (max-width:600px){
+    .auth-card{padding:26px 20px;}
+    .auth-row-2{grid-template-columns:1fr;}
+  }
+
+  /* ============ APP SHELL ============ */
+  #appShell{display:none;}
+  body.authed #appShell{display:block;}
+
+  /* ---------- CLEAN FLOATING NAVBAR (CURO-STYLE) ---------- */
+  nav{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 5vw;
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,0.84);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(230,234,232,0.85);
+  }
+  .brand{display:flex;align-items:center;cursor:pointer;text-decoration:none;}
+  .brand-logo-full{height:42px;width:auto;max-width:200px;object-fit:contain;display:block;}
+  @media (max-width:600px){.brand-logo-full{height:34px;}}
+  .nav-links{display:flex;align-items:center;gap:6px;}
+  .nav-link{
+    text-decoration:none;font-size:13.5px;font-weight:500;color:var(--ink-muted);
+    padding:8px 14px;border-radius:999px;transition:all .15s;cursor:pointer;border:none;background:transparent;
+    font-family:inherit;
+  }
+  .nav-link:hover{color:var(--navy);background:rgba(0,0,0,0.03);}
+  .nav-link.active{color:var(--navy);font-weight:700;background:#F3F5F4;}
+  .mobile-nav{display:none;gap:6px;padding:10px 4vw;background:rgba(255,255,255,0.92);border-bottom:1px solid var(--line);overflow-x:auto;}
+  .mobile-nav .nav-link{white-space:nowrap;font-size:12.5px;padding:6px 12px;}
+
+  .nav-right{display:flex;align-items:center;gap:10px;}
+  .nav-cta-pill{
+    background:var(--navy);color:#fff;border:none;border-radius:999px;
+    padding:9px 18px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    transition:all .15s;
+  }
+  .nav-cta-pill:hover{background:#1F2937;transform:translateY(-1px);}
+  .user-chip{
+    display:none;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--navy);
+    cursor:pointer;padding:7px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);
+    box-shadow:var(--shadow-sm);transition:all .15s;
+  }
+  .user-chip::before{content:'';width:7px;height:7px;border-radius:50%;background:#65A30D;}
+  .user-chip:hover{background:#F9FAFB;}
+  .user-chip.active{display:flex;}
+  .user-chip button{background:#F3F4F6;border:none;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--ink-muted);margin-left:4px;}
+  .user-chip button:hover{color:var(--alert);background:var(--alert-pale);}
+  .guest-login-btn{
+    display:none;background:#fff;color:var(--navy);border:1px solid var(--line);
+    border-radius:999px;padding:8px 16px;font-family:inherit;font-size:13px;font-weight:600;
+    cursor:pointer;box-shadow:var(--shadow-sm);gap:7px;
+  }
+  .guest-login-btn::before{content:'';width:7px;height:7px;border-radius:50%;background:#84CC16;}
+  .guest-login-btn:hover{background:#F9FAFB;}
+  .guest-login-btn.active{display:inline-flex;align-items:center;}
+
+  /* ---------- MULTI-PAGE SYSTEM ---------- */
+  .app-page{display:none;min-height:calc(100vh - 130px);}
+  .app-page.active{display:block;animation:pageFade .24s ease;}
+  @keyframes pageFade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* ---------- USER PROFILE MODAL ---------- */
+  .profile-modal{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.42);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;}
+  .profile-modal.active{display:flex;animation:fadeIn .22s ease;}
+  .profile-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:30px;max-width:580px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 30px 80px rgba(15,23,42,.18);}
+  .profile-header{display:flex;justify-content:space-between;align-items:start;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line);}
+  .profile-avatar{width:60px;height:60px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-right:16px;position:relative;overflow:hidden;cursor:pointer;flex:none;}
+  .profile-avatar img{width:100%;height:100%;object-fit:cover;}
+  .avatar-edit-hint{position:absolute;inset:0;border-radius:50%;background:rgba(15,23,42,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;opacity:0;transition:opacity .2s;}
+  .profile-avatar:hover .avatar-edit-hint{opacity:1;}
+  .profile-info h3{font-size:20px;margin-bottom:3px;}
+  .profile-info p{font-size:12.5px;color:var(--ink-muted);font-family:'IBM Plex Mono',monospace;margin:0;}
+  .profile-close{background:#F3F4F6;border:none;border-radius:999px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-muted);}
+  .profile-close:hover{color:var(--navy);background:#E5E7EB;}
+  .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
+  .stat-card{background:#F8FAFC;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;}
+  .stat-card .n{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;color:var(--navy);display:block;}
+  .stat-card .l{font-size:11.5px;color:var(--ink-muted);margin-top:3px;}
+  .profile-section{margin-bottom:20px;}
+  .profile-section h4{font-size:11.5px;font-family:'IBM Plex Mono',monospace;font-weight:600;margin-bottom:10px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.06em;}
+  .profile-detail{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px;}
+  .profile-detail:last-child{border-bottom:none;}
+  .profile-detail .k{color:var(--ink-muted);}
+  .profile-detail .v{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--navy);}
+  #profileEdit .auth-field{margin-bottom:12px;}
+  .history-list{max-height:260px;overflow-y:auto;}
+  .history-item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;}
+  .history-item .hi-info{flex:1;}
+  .history-item .hi-date{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-muted);}
+  .history-item .hi-result{font-size:13px;font-weight:600;margin-top:2px;color:var(--navy);}
+  .history-item .hi-badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;}
+  .history-item .hi-badge.low{background:var(--good-pale);color:var(--good);}
+  .history-item .hi-badge.medium{background:var(--amber-pale);color:var(--amber);}
+  .history-item .hi-badge.high{background:var(--alert-pale);color:var(--alert);}
+  .profile-actions{display:flex;gap:10px;margin-top:18px;}
+  .profile-actions .btn{flex:1;}
+
+  /* ---------- GREETING PILL & CURO-STYLE CENTERED HERO ---------- */
+  .hero-wrap{max-width:960px;margin:0 auto;padding:44px 5vw 64px;text-align:center;}
+  .greeting-pill-bar{
+    display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+    background:rgba(255,255,255,0.9);border:1px solid var(--line);
+    border-radius:999px;padding:6px 14px 6px 8px;margin-bottom:24px;
+    box-shadow:var(--shadow-sm);
+  }
+  .greeting-avatar{
+    width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;overflow:hidden;flex:none;
+  }
+  .greeting-avatar img{width:100%;height:100%;object-fit:cover;}
+  .greeting-title{font-size:13px;font-weight:600;color:var(--navy);}
+  .greeting-sub{display:none;}
+  .greeting-link{
+    background:var(--mint-soft);color:var(--good);border:none;border-radius:999px;
+    padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;
+  }
+  .greeting-link:hover{background:var(--mint);}
+
+  .hero-wrap h1{
+    font-size:clamp(36px,5.2vw,58px);
+    line-height:1.08;
+    font-weight:700;
+    letter-spacing:-0.035em;
+    color:var(--navy);
+    margin:0 auto;
+    max-width:16ch;
+  }
+  .hero-lead{
+    font-size:16.5px;color:var(--ink-muted);
+    max-width:520px;margin:18px auto 0;line-height:1.6;
+  }
+  .hero-cta{
+    margin-top:28px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;
+  }
+  .hero-cta .btn{padding:13px 28px;font-size:14.5px;}
+
+  /* Two side-by-side rounded showcase cards (Curo layout) */
+  .showcase-pair{
+    max-width:740px;margin:40px auto 0;
+    display:grid;grid-template-columns:1fr 1fr;gap:20px;text-align:left;
+  }
+  .showcase-visual{
+    position:relative;border-radius:24px;overflow:hidden;
+    background:#0F1E33;border:1px solid rgba(255,255,255,0.8);
+    box-shadow:var(--shadow-md);min-height:310px;
+    display:flex;flex-direction:column;justify-content:flex-end;
+  }
+  .showcase-visual img{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  }
+  .showcase-overlays{
+    position:relative;z-index:2;padding:16px;
+    display:flex;flex-direction:column;gap:8px;align-items:flex-start;
+    background:linear-gradient(180deg, transparent 0%, rgba(11,15,20,0.68) 100%);
+  }
+  .ov-pill{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:600;padding:7px 13px;border-radius:999px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.14);
+  }
+  .ov-pill.mint{background:var(--mint);color:#14532D;}
+  .ov-pill.white{background:rgba(255,255,255,0.95);color:var(--navy);}
+
+  .showcase-chat{
+    border-radius:24px;padding:20px;
+    background:rgba(255,255,255,0.82);backdrop-filter:blur(14px);
+    border:1px solid rgba(230,234,232,0.9);
+    box-shadow:var(--shadow-md);
+    display:flex;flex-direction:column;justify-content:center;gap:11px;min-height:310px;
+  }
+  .sc-msg{display:flex;align-items:center;gap:8px;}
+  .sc-msg.right{justify-content:flex-end;}
+  .sc-bubble{
+    background:#fff;border:1px solid #EEF2F0;border-radius:999px;
+    padding:8px 14px;font-size:12.5px;font-weight:500;color:var(--navy);
+    box-shadow:0 2px 8px rgba(15,23,42,0.04);
+  }
+  .sc-msg.left .sc-bubble{background:#F5FAEF;border-color:#E2F2D5;color:#1E3A24;}
+  .sc-icon{
+    width:26px;height:26px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+    overflow:hidden;background:#E5E7EB;color:var(--navy);
+  }
+  .sc-icon img{width:100%;height:100%;object-fit:cover;}
+
+  /* ---------- SECTION & CARD SHELL ---------- */
+  section{padding:44px 5vw 60px;max-width:1060px;margin:0 auto;}
+  .section-head{text-align:center;max-width:600px;margin:0 auto 32px;}
+  .eyebrow{
+    font-size:12px;font-weight:600;color:var(--good);
+    display:inline-flex;align-items:center;gap:7px;margin-bottom:12px;
+    background:var(--mint-soft);padding:5px 13px;border-radius:999px;border:1px solid #D9F0C7;
+  }
+  .eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--teal-accent);}
+  .section-head h2{font-size:clamp(26px,3.2vw,36px);letter-spacing:-0.03em;}
+  .section-head p{color:var(--ink-muted);margin-top:10px;font-size:15px;}
+  .console-patient-tag{
+    display:none;margin:12px auto 0;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--good);
+    background:var(--mint-soft);padding:5px 12px;border-radius:999px;width:fit-content;border:1px solid #D9F0C7;
+  }
+  .console-patient-tag.active{display:inline-block;}
+
+  .workflow{
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(12px);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:32px;
+    box-shadow:var(--shadow-md);
+  }
+  .step-track{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+    margin-bottom:28px;background:#F3F5F4;padding:6px;border-radius:16px;
+  }
+  .step-tab{
+    text-align:left;padding:10px 14px;border-radius:12px;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;
+    color:var(--ink-muted);cursor:default;
+    text-transform:uppercase;letter-spacing:.04em;transition:all .2s;
+  }
+  .step-tab.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,0.05);}
+  .step-tab .step-label{display:block;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--navy);margin-top:2px;text-transform:none;letter-spacing:0;}
+
+  .panel{display:none;}
+  .panel.active{display:block;animation:fadeIn .28s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+
+  /* Upload zone */
+  .upload-layout{display:grid;grid-template-columns:1.35fr 0.65fr;gap:20px;align-items:stretch;}
+  .upload-zone{
+    border:2px dashed #CBD5E1;border-radius:18px;padding:42px 24px;
+    text-align:center;cursor:pointer;transition:all .2s;background:#F8FAF7;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .upload-zone:hover, .upload-zone.dragover{border-color:var(--navy);background:var(--mint-soft);}
+  .upload-zone svg{width:36px;height:36px;color:var(--navy);margin-bottom:12px;}
+  .upload-zone .u-title{font-weight:700;font-size:15.5px;color:var(--navy);}
+  .upload-zone .u-sub{font-size:13px;color:var(--ink-muted);margin-top:5px;}
+  .capture-guide{border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:#F9FAFB;}
+  .capture-guide h4{font-size:11.5px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);margin-bottom:10px;}
+  .capture-guide ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-muted);display:flex;flex-direction:column;gap:8px;}
+  #fileInput{display:none;}
+  #previewWrap{display:none;margin-top:20px;text-align:center;padding:16px;border:1px solid var(--line);border-radius:16px;background:#F9FAFB;}
+  #previewImg{max-width:220px;max-height:220px;border-radius:12px;}
+  .file-name{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--navy);margin-top:10px;}
+
+  /* Questionnaire */
+  .q-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;}
+  .q-item{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:#F9FAFB;}
+  .q-item label{font-size:13.5px;font-weight:600;color:var(--navy);}
+  .toggle-row{display:flex;gap:8px;}
+  .toggle-btn{
+    flex:1;padding:9px 12px;border-radius:999px;border:1px solid var(--line);
+    background:#fff;font-family:inherit;font-size:13px;font-weight:600;
+    cursor:pointer;color:var(--ink-muted);transition:all .15s;
+  }
+  .toggle-btn.selected{border-color:var(--navy);background:var(--navy);color:#fff;}
+  .num-input, .num-input input{width:100%;}
+  .num-input input{padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:14px;background:#fff;color:var(--navy);}
+  .num-input input:focus{outline:none;border-color:var(--navy);}
+
+  .panel-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line);}
+
+  /* Results */
+  .result-loading{display:none;text-align:center;padding:46px 0;}
+  .result-loading.active{display:block;}
+  .spinner{width:46px;height:46px;border-radius:50%;border:3px solid #E5E7EB;border-top-color:var(--navy);margin:0 auto 16px;animation:sp .8s linear infinite;}
+  .result-loading p{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink-muted);}
+
+  #resultsBody{display:none;}
+  #resultsBody.active{display:block;animation:fadeIn .35s ease;}
+
+  .risk-banner{border-radius:20px;padding:24px 26px;margin-bottom:20px;border:1px solid var(--line);}
+  .risk-banner-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+  .risk-banner.low{background:var(--good-pale);border-color:#CFEAD9;}
+  .risk-banner.medium{background:var(--amber-pale);border-color:#FDE68A;}
+  .risk-banner.high{background:var(--alert-pale);border-color:#FECDD3;}
+  .risk-banner .rb-label{font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-muted);}
+  .risk-banner .rb-level{font-size:28px;font-weight:800;margin-top:3px;}
+  .risk-banner.low .rb-level{color:var(--good);}
+  .risk-banner.medium .rb-level{color:var(--amber);}
+  .risk-banner.high .rb-level{color:var(--alert);}
+  .rb-summary{font-size:13.5px;color:var(--ink);margin-top:6px;max-width:58ch;}
+  .rb-score{text-align:right;background:rgba(255,255,255,0.82);padding:10px 18px;border-radius:16px;}
+  .rb-score .n{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:700;color:var(--navy);}
+  .rb-score .l{font-size:11.5px;color:var(--ink-muted);font-family:'IBM Plex Mono',monospace;}
+
+  .risk-meter-wrap{margin-top:18px;padding-top:14px;border-top:1px solid rgba(15,23,42,0.08);}
+  .risk-meter-bar{position:relative;height:9px;border-radius:999px;background:linear-gradient(90deg, #16A34A 0% 24%, #D97706 25% 49%, #BE123C 50% 100%);}
+  .risk-marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fff;border:3.5px solid var(--navy);box-shadow:0 2px 6px rgba(0,0,0,0.22);transition:left .5s ease;}
+  .risk-meter-labels{display:flex;justify-content:space-between;margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-muted);}
+
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+  .result-card{border:1px solid var(--line);border-radius:18px;padding:20px;background:#F9FAFB;}
+  .result-card h3{font-size:12.5px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);margin-bottom:14px;}
+  .kv-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;}
+  .kv-row:last-child{border-bottom:none;}
+  .kv-row .k{color:var(--ink-muted);}
+  .kv-row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--navy);}
+  .prob-track{height:7px;background:#E5E7EB;border-radius:999px;overflow:hidden;margin-top:10px;}
+  .prob-fill{height:100%;width:0%;background:var(--navy);border-radius:999px;transition:width .5s ease;}
+  .factor-tag{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--navy);font-size:12px;font-weight:500;padding:5px 11px;border-radius:999px;margin:4px 5px 0 0;}
+
+  .disclaimer-box{border:1px solid var(--line);border-radius:16px;padding:15px 18px;font-size:13.5px;color:var(--ink-muted);background:#F8FAF7;}
+  .clinic-cta{margin-top:18px;padding:20px 24px;border-radius:20px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+  .clinic-cta p{margin:0;font-size:14px;color:#E5E7EB;max-width:56ch;}
+  .clinic-cta .btn-primary{background:#fff;color:var(--navy);}
+  .clinic-cta .btn-primary:hover{background:var(--mint);}
+
+  .restart-row{text-align:center;margin-top:18px;}
+  .pdf-row{text-align:center;margin-top:18px;}
+  .pdf-row .btn-ghost{width:100%;max-width:440px;}
+  .restart-row button{background:none;border:none;color:var(--ink-muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;}
+  .error-box{display:none;background:var(--alert-pale);color:var(--alert);border-radius:14px;padding:12px 16px;font-size:13.5px;margin-top:14px;}
+  .error-box.active{display:block;}
+
+  /* ---------- HOSPITAL FINDER ---------- */
+  .hospital-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+  .hospital-search-wrap{flex:1;min-width:220px;display:flex;gap:8px;}
+  .hospital-search-wrap input{flex:1;padding:11px 16px;border-radius:999px;border:1px solid var(--line);font-family:inherit;font-size:14px;background:#fff;}
+  .hospital-search-wrap input:focus{outline:none;border-color:var(--navy);}
+  .filter-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .filter-pill{padding:7px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink-muted);cursor:pointer;transition:all .15s;}
+  .filter-pill.active{border-color:var(--navy);background:var(--navy);color:#fff;}
+  .hospital-status{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;font-size:12.5px;color:var(--ink-muted);font-family:'IBM Plex Mono',monospace;}
+  .hospital-status a{color:var(--navy);font-weight:600;}
+  .hospital-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+  .hospital-card{border:1px solid var(--line);border-radius:20px;padding:20px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px;box-shadow:var(--shadow-sm);transition:transform .15s, box-shadow .15s;}
+  .hospital-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+  .hc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .hc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+  .hc-badge{font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;padding:3px 10px;border-radius:999px;text-transform:uppercase;}
+  .hc-badge.cancer{background:var(--alert-pale);color:var(--alert);}
+  .hc-badge.hospital{background:var(--mint-soft);color:var(--good);}
+  .hc-badge.ent{background:var(--sky-soft);color:#0369A1;}
+  .hc-badge.dental{background:var(--amber-pale);color:var(--amber);}
+  .hc-badge.clinic{background:#F3F4F6;color:var(--ink-muted);}
+  .hc-badge.er{background:var(--good-pale);color:var(--good);}
+  .hc-dist{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--navy);white-space:nowrap;background:#F3F5F4;padding:4px 10px;border-radius:999px;}
+  .hc-name{font-size:16.5px;font-weight:700;color:var(--navy);margin:0 0 4px;}
+  .hc-spec{font-size:12.5px;color:var(--good);font-weight:600;margin-bottom:6px;}
+  .hc-meta{font-size:13px;color:var(--ink-muted);line-height:1.45;}
+  .hc-meta div{margin-top:3px;}
+  .hc-actions{display:flex;gap:10px;padding-top:10px;border-top:1px solid #F1F5F9;}
+  .hc-link{flex:1;text-align:center;text-decoration:none;padding:9px 12px;border-radius:999px;font-size:13px;font-weight:600;transition:all .15s;}
+  .hc-link.primary{background:var(--navy);color:#fff;}
+  .hc-link.primary:hover{background:#1F2937;}
+  .hc-link.ghost{border:1px solid var(--line);color:var(--navy);background:#fff;}
+  .hc-link.ghost:hover{background:#F9FAFB;}
+
+  /* ---------- METHOD CARDS ---------- */
+  .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .info-card{padding:26px;border-radius:22px;background:rgba(255,255,255,0.9);border:1px solid var(--line);box-shadow:var(--shadow-sm);}
+  .info-icon{width:40px;height:40px;border-radius:12px;background:var(--mint-soft);color:var(--good);display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+  .info-icon svg{width:20px;height:20px;}
+  .info-card .idx{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--ink-muted);margin-bottom:6px;text-transform:uppercase;}
+  .info-card h3{font-size:17px;margin-bottom:8px;}
+  .info-card p{font-size:13.5px;color:var(--ink-muted);margin:0;}
+  .triage-strip{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .triage-item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .triage-item .t-band{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;}
+  .triage-item .t-desc{font-size:12.5px;color:var(--ink-muted);}
+
+  footer{padding:26px 5vw;border-top:1px solid rgba(230,234,232,0.8);background:rgba(255,255,255,0.65);text-align:center;font-size:12px;color:var(--ink-muted);}
+
+  /* Grad-CAM Viewport (clean light-frosted diagnostic style) */
+  .heatmap-card{border:1px solid var(--line);border-radius:20px;padding:22px;background:#F8FAFC;margin-bottom:20px;}
+  .heatmap-card h3{font-size:13px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--navy);margin-bottom:6px;}
+  .heatmap-card .hm-sub{font-size:13px;color:var(--ink-muted);margin-bottom:16px;}
+  .heatmap-row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;}
+  .heatmap-row figure{margin:0;text-align:center;background:#fff;padding:10px;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow-sm);}
+  .heatmap-row img{width:185px;height:185px;object-fit:cover;border-radius:10px;display:block;}
+  .heatmap-row figcaption{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-muted);margin-top:8px;text-transform:uppercase;}
+  .hm-legend{flex:1;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;font-size:13px;color:var(--ink-muted);}
+  .hm-scale{height:8px;border-radius:999px;margin:10px 0 6px;background:linear-gradient(90deg, #E2E8F0, #DC2626, #F97316, #FACC15);}
+  .hm-scale-labels{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-muted);}
+
+  /* Chat widget */
+  #chatToggle{
+    position:fixed;bottom:24px;right:24px;z-index:100;width:54px;height:54px;border-radius:50%;
+    background:var(--navy);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 28px rgba(11,15,20,0.28);transition:transform .2s;
+  }
+  #chatToggle:hover{transform:scale(1.06);}
+  #chatToggle svg{width:22px;height:22px;color:#fff;}
+  #chatPanel{
+    position:fixed;bottom:90px;right:24px;z-index:100;width:352px;max-width:90vw;height:460px;
+    background:#fff;border-radius:22px;border:1px solid var(--line);
+    box-shadow:0 24px 60px rgba(15,23,42,0.16);display:none;flex-direction:column;overflow:hidden;
+  }
+  #chatPanel.open{display:flex;animation:fadeIn .22s ease;}
+  .chat-head{background:var(--navy);color:#fff;padding:16px 18px;}
+  .chat-head .ch-title{font-size:15.5px;font-weight:700;}
+  .chat-head .ch-sub{font-size:11.5px;opacity:.75;font-family:'IBM Plex Mono',monospace;margin-top:2px;}
+  #chatMessages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#F9FAF8;}
+  .chat-bubble{max-width:85%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.45;}
+  .chat-bubble.user{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px;}
+  .chat-bubble.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:4px;}
+  .chat-bubble.typing{align-self:flex-start;background:#fff;border:1px solid var(--line);color:var(--ink-muted);font-size:12px;}
+  .chat-input-row{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#fff;}
+  .chat-input-row input{flex:1;padding:10px 14px;border-radius:999px;border:1px solid var(--line);font-family:inherit;font-size:13.5px;}
+  .chat-input-row input:focus{outline:none;border-color:var(--navy);}
+  .chat-input-row button{background:var(--navy);color:#fff;border:none;border-radius:999px;width:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .chat-input-row button svg{width:16px;height:16px;}
+  .chat-empty-note{font-size:12.5px;color:var(--ink-muted);text-align:center;padding:12px 10px;background:#fff;border:1px dashed var(--line);border-radius:14px;}
+  .chat-suggestions{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:#fff;border-top:1px solid #F1F5F9;}
+  .chat-chip{
+    background:#F3F5F4;border:1px solid var(--line);color:var(--navy);
+    border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;
+    cursor:pointer;font-family:inherit;transition:all .15s;
+  }
+  .chat-chip:hover{background:var(--mint-soft);border-color:#B7E49E;}
+
+  @media (max-width:900px){
+    .nav-links,.nav-cta-pill{display:none;}
+    .mobile-nav{display:flex;}
+    .showcase-pair,.upload-layout,.q-grid,.result-grid,.info-grid,.hospital-grid,.triage-strip{grid-template-columns:1fr;}
+    .step-tab .step-label{display:none;}
+    .profile-stats{grid-template-columns:1fr;}
+    .profile-header{flex-direction:column;align-items:start;}
+    .profile-avatar{margin-right:0;margin-bottom:12px;}
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ================= AUTH-FIRST PORTAL SCREEN ================= -->
+<div id="authScreen">
+  <div class="auth-shell">
+    <div class="auth-card anim" id="authCard">
+      <div class="auth-top-brand">
+        <img class="auth-logo-full" src="static/sentry-logo-full.png" alt="Sentry — AI-Powered Oral Cancer Screening">
+        <div class="auth-portal-badge"><span class="dot"></span>Oral Care AI</div>
+      </div>
+      <h2 id="authHeading">Sign in to your account</h2>
+      <div class="auth-sub" id="authSub">Save your oral screening history and download clinician PDFs.</div>
+      <div class="auth-tabs" id="authTabs">
+        <div class="tab-pill"></div>
+        <button class="auth-tab active" id="tabLogin" type="button">Log in</button>
+        <button class="auth-tab" id="tabRegister" type="button">Create account</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-field" id="nameField">
+        <label>Full name</label>
+        <input type="text" id="authName" placeholder="e.g. Aarav Sharma" autocomplete="name">
+      </div>
+      <div class="auth-field">
+        <label>Email address</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="auth-row-2">
+        <div class="auth-field" id="mobileField">
+          <label>Mobile number</label>
+          <input type="tel" id="authMobile" placeholder="+91 98765 43210" autocomplete="tel">
+        </div>
+        <div class="auth-field" id="ageAuthField">
+          <label>Age</label>
+          <input type="number" id="authAge" min="1" max="120" value="30">
+        </div>
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="authPassword" placeholder="Minimum 6 characters" autocomplete="current-password">
+          <button class="pw-toggle" id="pwToggleBtn" type="button">Show</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="authSubmit" type="button"><span class="btn-label">Log in</span><span class="btn-spin"></span></button>
+      <div class="guest-row"><button id="guestBtn" type="button">Continue as guest &rarr;</button></div>
+      <p class="auth-fine">Screening works without an account. Images are analyzed in memory only.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= USER PROFILE MODAL (with Edit) ================= -->
+<div class="profile-modal" id="profileModal">
+  <div class="profile-card">
+    <div class="profile-header">
+      <div style="display:flex;align-items:start;">
+        <div class="profile-avatar" id="profileAvatar" title="Change profile photo">U</div>
+        <div class="profile-info">
+          <h3 id="profileName">User</h3>
+          <p id="profileEmail">user@example.com</p>
+        </div>
+      </div>
+      <button class="profile-close" id="profileCloseX" aria-label="Close profile">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="profile-stats">
+      <div class="stat-card"><span class="n" id="statTotal">0</span><div class="l">Total screenings</div></div>
+      <div class="stat-card"><span class="n" id="statAvgRisk">—</span><div class="l">Mean risk score</div></div>
+      <div class="stat-card"><span class="n" id="statLastLevel">—</span><div class="l">Latest triage</div></div>
+    </div>
+
+    <div class="profile-section">
+      <h4>Patient Details</h4>
+      <div id="profileView">
+        <div class="profile-detail"><span class="k">Full name</span><span class="v" id="profileFullName">—</span></div>
+        <div class="profile-detail"><span class="k">Email</span><span class="v" id="profileEmailDetail">—</span></div>
+        <div class="profile-detail"><span class="k">Mobile</span><span class="v" id="profileMobile">—</span></div>
+        <div class="profile-detail"><span class="k">Age</span><span class="v" id="profileAge">—</span></div>
+      </div>
+      <div id="profileEdit" style="display:none;">
+        <div class="auth-field"><label>Full name</label><input type="text" id="editName"></div>
+        <div class="auth-field"><label>Mobile number</label><input type="tel" id="editMobile" placeholder="e.g. +91 98765 43210"></div>
+        <div class="auth-field"><label>Age</label><input type="number" id="editAge" min="1" max="120"></div>
+        <div class="auth-field"><label>Profile photo (optional)</label><input type="file" id="editPhoto" accept="image/*"></div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <h4>Screening History</h4>
+      <div class="history-list" id="profileHistory">
+        <p style="text-align:center;color:var(--ink-muted);font-size:13px;padding:20px;">No screenings yet</p>
+      </div>
+    </div>
+
+    <div class="profile-actions">
+      <button class="btn btn-ghost" id="profileEditBtn">Edit profile</button>
+      <button class="btn btn-primary" id="profileSaveBtn" style="display:none;">Save changes</button>
+      <button class="btn btn-ghost" id="profileLogoutBtn">Log out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MAIN APP (revealed after auth) ================= -->
+<div id="appShell">
+
+<nav>
+  <a class="brand" href="#home" onclick="event.preventDefault(); navigateTo('home');">
+    <img class="brand-logo-full" src="static/sentry-logo-full.png" alt="Sentry — AI-Powered Oral Cancer Screening">
+  </a>
+  <div class="nav-links" id="desktopNav">
+    <button class="nav-link active" data-page="home" onclick="navigateTo('home')">Overview</button>
+    <button class="nav-link" data-page="method" onclick="navigateTo('method')">How It Works</button>
+    <button class="nav-link" data-page="screening" onclick="navigateTo('screening')">Screening</button>
+    <button class="nav-link" data-page="hospitals" onclick="navigateTo('hospitals')">Hospitals</button>
+  </div>
+  <div class="nav-right">
+    <button class="guest-login-btn" id="guestLoginBtn">Sign Up</button>
+    <div class="user-chip" id="userChip" onclick="document.getElementById('profileModal').classList.add('active')">
+      <span id="userName"></span>
+      <button id="logoutBtn" onclick="event.stopPropagation(); localStorage.removeItem('sentry_token'); localStorage.removeItem('sentry_guest'); localStorage.removeItem('sentry_user'); location.reload();">log out</button>
+    </div>
+    <button class="nav-cta-pill" onclick="navigateTo('screening')">Start Screening</button>
+  </div>
+</nav>
+
+<div class="mobile-nav" id="mobileNav">
+  <button class="nav-link active" data-page="home" onclick="navigateTo('home')">Overview</button>
+  <button class="nav-link" data-page="method" onclick="navigateTo('method')">How It Works</button>
+  <button class="nav-link" data-page="screening" onclick="navigateTo('screening')">Screening</button>
+  <button class="nav-link" data-page="hospitals" onclick="navigateTo('hospitals')">Hospitals</button>
+</div>
+
+<!-- ================= PAGE 1: OVERVIEW (CURO-INSPIRED SIMPLE HERO) ================= -->
+<div class="app-page active" id="page-home">
+  <div class="hero-wrap">
+    <div class="greeting-pill-bar" id="userGreetingCard">
+      <div class="greeting-avatar" id="greetingAvatar">S</div>
+      <span class="greeting-title" id="greetingTitle">Welcome to Sentry</span>
+      <span class="greeting-sub" id="greetingSub"></span>
+      <button class="greeting-link" id="greetingProfileBtn" style="display:none;" onclick="document.getElementById('profileModal').classList.add('active')">Profile &amp; History</button>
+    </div>
+
+    <h1>Smarter oral screening.<br>powered by Sentry.</h1>
+    <p class="hero-lead">Your AI mouth health helper — check a mouth spot photo, answer quick symptom questions, see where the AI looked, and find nearby hospitals.</p>
+
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="navigateTo('screening')">Get Started</button>
+      <button class="btn btn-ghost" onclick="navigateTo('method')">See How It Works</button>
+    </div>
+
+    <div class="showcase-pair">
+      <div class="showcase-visual" onclick="navigateTo('screening')" style="cursor:pointer;">
+        <img src="static/diagnostic-hero.png" alt="Sentry AI Oral Cavity Scan">
+        <div class="showcase-overlays">
+          <span class="ov-pill mint">&#129658; AI Mouth Spot Check</span>
+          <span class="ov-pill white">&#128196; Highlight Map + Doctor PDF Ready</span>
+        </div>
+      </div>
+
+      <div class="showcase-chat" onclick="document.getElementById('chatToggle').click()" style="cursor:pointer;" title="Click to open Ask Sentry Assistant">
+        <div class="sc-msg right">
+          <div class="sc-bubble">Can I check a spot in my mouth?</div>
+          <div class="sc-icon">U</div>
+        </div>
+        <div class="sc-msg left">
+          <div class="sc-icon"><img src="static/sentry-logo.png" alt="Sentry"></div>
+          <div class="sc-bubble">Yes! Upload a photo &amp; check symptoms.</div>
+        </div>
+        <div class="sc-msg right">
+          <div class="sc-bubble">Will it show what the AI saw?</div>
+          <div class="sc-icon">U</div>
+        </div>
+        <div class="sc-msg left">
+          <div class="sc-icon"><img src="static/sentry-logo.png" alt="Sentry"></div>
+          <div class="sc-bubble">Yes, with a color highlight map.</div>
+        </div>
+        <div class="sc-msg right">
+          <div class="sc-bubble">Can I find nearby hospitals?</div>
+          <div class="sc-icon">U</div>
+        </div>
+        <div class="sc-msg left">
+          <div class="sc-icon"><img src="static/sentry-logo.png" alt="Sentry"></div>
+          <div class="sc-bubble">Yes — cancer, ENT &amp; dental care.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /page-home -->
+
+<!-- ================= PAGE 2: CLINICAL METHOD ================= -->
+<div class="app-page" id="page-method">
+<section id="howItWorks">
+  <div class="section-head">
+    <div class="eyebrow">How It Works</div>
+    <h2>Two simple checks, combined into one clear risk result</h2>
+    <p>We look at your mouth photo and your health answers separately, then combine them into an easy-to-read risk level.</p>
+  </div>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+      <div class="idx">01 &middot; Photo Check (70% weight)</div>
+      <h3>AI Photo Check</h3>
+      <p>Looks closely at your mouth photo and creates a color highlight map showing which areas the AI focused on.</p>
+    </div>
+    <div class="info-card">
+      <div class="info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>
+      <div class="idx">02 &middot; Symptom Check (30% weight)</div>
+      <h3>Health &amp; Habit Questions</h3>
+      <p>Checks tobacco, gutka/paan, alcohol, how long the sore has lasted (3+ weeks), pain or bleeding, trouble swallowing, family history, and age.</p>
+    </div>
+    <div class="info-card">
+      <div class="info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div class="idx">03 &middot; Result &amp; Next Steps</div>
+      <h3>Doctor Report &amp; Hospitals</h3>
+      <p>Gives a Low, Medium, or High risk result, a PDF report for both you and your doctor, and nearby cancer, ENT, and dental hospitals.</p>
+    </div>
+  </div>
+  <div class="triage-strip">
+    <div class="triage-item"><span class="t-band" style="color:var(--good);">LOW (0.00–0.24)</span><span class="t-desc">Keep watch; see a doctor if &gt; 3 wks</span></div>
+    <div class="triage-item"><span class="t-band" style="color:var(--amber);">MEDIUM (0.25–0.49)</span><span class="t-desc">See a dentist or ENT in 1–2 wks</span></div>
+    <div class="triage-item"><span class="t-band" style="color:var(--alert);">HIGH (0.50–1.00)</span><span class="t-desc">Book a specialist visit soon</span></div>
+  </div>
+  <div class="panel-actions" style="border-top:none;margin-top:24px;">
+    <button class="btn btn-primary" onclick="navigateTo('screening')">Start Screening &rarr;</button>
+  </div>
+</section>
+</div><!-- /page-method -->
+
+<!-- ================= PAGE 3: SCREENING CONSOLE ================= -->
+<div class="app-page" id="page-screening">
+<section id="screenTool">
+  <div class="section-head">
+    <div class="eyebrow">Diagnostic Console</div>
+    <h2>Run Oral Screening</h2>
+    <p>Images are processed in memory and discarded immediately after generating your report.</p>
+    <div class="console-patient-tag" id="consolePatientTag"></div>
+  </div>
+
+  <div class="workflow">
+    <div class="step-track">
+      <div class="step-tab active" data-step="1">STAGE 01<span class="step-label">Image Acquisition</span></div>
+      <div class="step-tab" data-step="2">STAGE 02<span class="step-label">Clinical Intake</span></div>
+      <div class="step-tab" data-step="3">STAGE 03<span class="step-label">Diagnostic Report</span></div>
+    </div>
+
+    <!-- PANEL 1: UPLOAD -->
+    <div class="panel active" id="panel-1">
+      <div class="upload-layout">
+        <div class="upload-zone" id="uploadZone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+          <div class="u-title">Click to upload or drag an oral photo here</div>
+          <div class="u-sub">Supports JPG, PNG, and WebP &middot; Clear view of lip, tongue, or mucosa</div>
+        </div>
+        <div class="capture-guide">
+          <h4>Acquisition Guidelines</h4>
+          <ul>
+            <li>Use bright, even natural or torch lighting without harsh glare.</li>
+            <li>Keep the camera in sharp focus on the lesion or area of concern.</li>
+            <li>Ensure the oral tissue fills most of the frame without obstruction.</li>
+            <li>EXIF rotation is corrected automatically for mobile photos.</li>
+          </ul>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*">
+      <div id="previewWrap">
+        <img id="previewImg" src="" alt="Preview of uploaded photo">
+        <div class="file-name" id="fileName"></div>
+      </div>
+      <div class="error-box" id="uploadError"></div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="toStep2" disabled>Continue to Clinical Intake</button>
+      </div>
+    </div>
+
+    <!-- PANEL 2: QUESTIONNAIRE -->
+    <div class="panel" id="panel-2">
+      <div class="q-grid">
+        <div class="q-item">
+          <label>Tobacco use (smoking or chewing)</label>
+          <div class="toggle-row" data-field="tobacco_use">
+            <button class="toggle-btn" data-val="true">Yes</button>
+            <button class="toggle-btn selected" data-val="false">No</button>
+          </div>
+        </div>
+        <div class="q-item">
+          <label>Gutka, paan, or areca nut use</label>
+          <div class="toggle-row" data-field="gutka_paan_use">
+            <button class="toggle-btn" data-val="true">Yes</button>
+            <button class="toggle-btn selected" data-val="false">No</button>
+          </div>
+        </div>
+        <div class="q-item">
+          <label>Regular alcohol use</label>
+          <div class="toggle-row" data-field="alcohol_use">
+            <button class="toggle-btn" data-val="true">Yes</button>
+            <button class="toggle-btn selected" data-val="false">No</button>
+          </div>
+        </div>
+        <div class="q-item">
+          <label>Pain or bleeding from the lesion</label>
+          <div class="toggle-row" data-field="pain_or_bleeding">
+            <button class="toggle-btn" data-val="true">Yes</button>
+            <button class="toggle-btn selected" data-val="false">No</button>
+          </div>
+        </div>
+        <div class="q-item">
+          <label>Difficulty swallowing</label>
+          <div class="toggle-row" data-field="difficulty_swallowing">
+            <button class="toggle-btn" data-val="true">Yes</button>
+            <button class="toggle-btn selected" data-val="false">No</button>
+          </div>
+        </div>
+        <div class="q-item">
+          <label>Family history of oral/head-neck cancer</label>
+          <div class="toggle-row" data-field="family_history">
+            <button class="toggle-btn" data-val="true">Yes</button>
+            <button class="toggle-btn selected" data-val="false">No</button>
+          </div>
+        </div>
+        <div class="q-item">
+          <label>Lesion duration (weeks)</label>
+          <div class="num-input"><input type="number" id="lesionWeeks" min="0" value="0"></div>
+        </div>
+        <div class="q-item">
+          <label>Patient age (years)</label>
+          <div class="num-input"><input type="number" id="ageInput" min="1" value="30"></div>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-ghost" id="backTo1">Back</button>
+        <button class="btn btn-primary" id="toStep3">Run Diagnostic Analysis</button>
+      </div>
+    </div>
+
+    <!-- PANEL 3: RESULTS -->
+    <div class="panel" id="panel-3">
+      <div class="result-loading" id="resultLoading">
+        <div class="spinner"></div>
+        <p id="loadingMsg">RUNNING IMAGE INFERENCE &amp; GRAD-CAM…</p>
+      </div>
+
+      <div class="error-box" id="resultError"></div>
+
+      <div id="resultsBody">
+        <div class="risk-banner" id="riskBanner">
+          <div class="risk-banner-top">
+            <div>
+              <div class="rb-label">Composite Screening Triage</div>
+              <div class="rb-level" id="rbLevel">—</div>
+              <div class="rb-summary" id="rbSummary"></div>
+            </div>
+            <div class="rb-score">
+              <div class="n" id="rbScore">—</div>
+              <div class="l">score / 1.00</div>
+            </div>
+          </div>
+          <div class="risk-meter-wrap">
+            <div class="risk-meter-bar">
+              <div class="risk-marker" id="riskMarker" style="left:0%;"></div>
+            </div>
+            <div class="risk-meter-labels">
+              <span>0.00 Low</span>
+              <span>0.25 Medium</span>
+              <span>0.50 High</span>
+              <span>1.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-card">
+            <h3>Vision Classifier Telemetry</h3>
+            <div class="kv-row"><span class="k">Predicted class</span><span class="v" id="imgPred">—</span></div>
+            <div class="kv-row"><span class="k">Model confidence</span><span class="v" id="imgConf">—</span></div>
+            <div class="kv-row"><span class="k">Cancer probability</span><span class="v" id="imgProb">—</span></div>
+            <div class="prob-track"><div class="prob-fill" id="imgProbBar"></div></div>
+          </div>
+          <div class="result-card">
+            <h3>Clinical Intake Telemetry</h3>
+            <div class="kv-row"><span class="k">Questionnaire score</span><span class="v" id="qScore">—</span></div>
+            <div id="qFactors" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div class="heatmap-card" id="heatmapCard" style="display:none;">
+          <h3>Grad-CAM Explainability Viewport</h3>
+          <div class="hm-sub">Highlights image regions that contributed most strongly to the classifier output.</div>
+          <div class="heatmap-row">
+            <figure>
+              <img id="heatmapOriginal" src="" alt="Original uploaded photo">
+              <figcaption>Original Specimen</figcaption>
+            </figure>
+            <figure>
+              <img id="heatmapOverlay" src="" alt="Grad-CAM heatmap overlay">
+              <figcaption>Grad-CAM Overlay</figcaption>
+            </figure>
+            <div class="hm-legend">
+              <strong>How to read this view</strong>
+              <p style="margin:6px 0 10px;line-height:1.45;">Warmer regions indicate stronger feature activation in MobileNetV2's final convolutional block (<code>out_relu</code>).</p>
+              <div class="hm-scale"></div>
+              <div class="hm-scale-labels"><span>Low weight</span><span>High weight</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="disclaimer-box" id="disclaimerText">
+          This is an AI-assisted screening result, not a medical diagnosis. Please consult a qualified doctor or dentist for an accurate evaluation.
+        </div>
+
+        <div class="clinic-cta" id="clinicCta" style="display:none;">
+          <p>Elevated screening signal detected. Locate specialized oncology, ENT, or oral surgery hospitals nearby for an in-person clinical evaluation.</p>
+          <button class="btn btn-primary" onclick="openHospitalFinder()">Find Nearby Hospitals</button>
+        </div>
+
+        <div class="pdf-row">
+          <button class="btn btn-ghost" id="downloadPdfBtn">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+              Download Clinician &amp; Patient PDF Report
+            </span>
+          </button>
+        </div>
+
+        <div class="restart-row">
+          <button id="restartBtn">Run another screening</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div><!-- /page-screening -->
+
+<!-- ================= PAGE 4: HOSPITAL FINDER ================= -->
+<div class="app-page" id="page-hospitals">
+<section id="careFinder">
+  <div class="section-head">
+    <div class="eyebrow">Care Directory</div>
+    <h2>Locate Oral Cancer, ENT &amp; Specialty Hospitals</h2>
+    <p>Prioritizes oncology centers, multi-specialty hospitals, ENT specialists, and oral/dental care facilities near your location.</p>
+  </div>
+  <div class="workflow">
+    <div class="hospital-controls">
+      <button class="btn btn-primary" id="useGpsBtn" onclick="searchHospitalsByGPS()">Use my current location</button>
+      <div class="hospital-search-wrap">
+        <input type="text" id="hospitalQuery" placeholder="Or enter city, area, or pincode (e.g. Hyderabad, Bengaluru, 500034)">
+        <button class="btn btn-ghost" id="searchCityBtn" onclick="searchHospitalsByQuery()">Search</button>
+      </div>
+    </div>
+    <div class="filter-pills" id="hospitalFilters">
+      <button class="filter-pill active" data-spec="all">All care</button>
+      <button class="filter-pill" data-spec="cancer">Cancer &amp; Oncology</button>
+      <button class="filter-pill" data-spec="hospital">Major Hospitals</button>
+      <button class="filter-pill" data-spec="ent">ENT Specialists</button>
+      <button class="filter-pill" data-spec="dental">Dental &amp; Oral</button>
+    </div>
+    <div class="hospital-status" id="hospitalStatus" style="display:none;">
+      <span id="hospitalStatusText"></span>
+      <a id="hospitalAllMapsLink" href="#" target="_blank" rel="noopener" style="display:none;">Open all in Google Maps &rarr;</a>
+    </div>
+    <div class="error-box" id="hospitalError"></div>
+    <div class="result-loading" id="hospitalLoading">
+      <div class="spinner"></div>
+      <p>LOCATING SPECIALTY HOSPITALS NEARBY…</p>
+    </div>
+    <div class="hospital-grid" id="hospitalResults"></div>
+  </div>
+</section>
+</div><!-- /page-hospitals -->
+
+<footer>SENTRY CLINICAL SCREENING &middot; AI SCREENING AID, NOT A DIAGNOSTIC DEVICE &middot; IMAGES ARE NOT STORED AFTER ANALYSIS</footer>
+
+<button id="chatToggle" aria-label="Open clinical assistant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+</button>
+
+<div id="chatPanel">
+  <div class="chat-head">
+    <div class="ch-title">Ask Sentry Assistant</div>
+    <div class="ch-sub">Clinical Screening Guide &middot; Non-Diagnostic</div>
+  </div>
+  <div id="chatMessages">
+    <div class="chat-empty-note">Ask about your screening score, Grad-CAM heatmap, risk factors, or next steps.</div>
+  </div>
+  <div class="chat-suggestions" id="chatSuggestions">
+    <button class="chat-chip" type="button" onclick="askSuggested('Explain my screening result simply')">Explain my result</button>
+    <button class="chat-chip" type="button" onclick="askSuggested('What does the Grad-CAM heatmap show?')">Grad-CAM meaning</button>
+    <button class="chat-chip" type="button" onclick="askSuggested('What should I do next?')">Next steps</button>
+    <button class="chat-chip" type="button" onclick="askSuggested('Which doctor should I consult?')">Which doctor?</button>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chatInput" placeholder="Ask a clinical screening question…" autocomplete="off">
+    <button id="chatSend" aria-label="Send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+    </button>
+  </div>
+</div>
+
+</div><!-- /appShell -->
+
+<script>
+const API_BASE = (window.location.protocol === "file:") ? "http://127.0.0.1:8000" : window.location.origin;
+
+let selectedFile = null;
+let lastScreeningContext = null;
+let chatHistory = [];
+let authToken = localStorage.getItem("sentry_token");
+let authMode = "login";
+let currentUser = null;
+const questionnaireState = {
+  tobacco_use:false, gutka_paan_use:false, alcohol_use:false,
+  pain_or_bleeding:false, difficulty_swallowing:false, family_history:false
+};
+
+const VALID_PAGES = ["home", "method", "screening", "hospitals"];
+
+/* ================= AUTH-FIRST FLOW ================= */
+const authScreen = document.getElementById("authScreen");
+const authCard = document.getElementById("authCard");
+const authHeaders = () => ({ "Authorization": "Bearer " + authToken });
+
+function getTimeGreeting(){
+  const hr = new Date().getHours();
+  if (hr < 12) return "Good morning";
+  if (hr < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function updateUserGreeting(user){
+  const av = document.getElementById("greetingAvatar");
+  const title = document.getElementById("greetingTitle");
+  const sub = document.getElementById("greetingSub");
+  const profBtn = document.getElementById("greetingProfileBtn");
+  const consoleTag = document.getElementById("consolePatientTag");
+  if (!av || !title || !sub) return;
+
+  av.innerHTML = "";
+  if (user && user.name) {
+    if (user.photo) {
+      const img = document.createElement("img");
+      img.src = user.photo;
+      img.alt = user.name;
+      av.appendChild(img);
+    } else {
+      av.textContent = user.name.trim().charAt(0).toUpperCase() || "U";
+    }
+    title.textContent = `${getTimeGreeting()}, ${user.name}! Welcome back to Sentry.`;
+    sub.textContent = "Your personal screening history and clinician profile are synced.";
+    if (profBtn) profBtn.style.display = "inline-flex";
+    if (consoleTag) {
+      consoleTag.textContent = `PATIENT SESSION: ${user.name.toUpperCase()}${user.age != null ? " · AGE " + user.age : ""}`;
+      consoleTag.classList.add("active");
+    }
+  } else {
+    av.textContent = "G";
+    title.textContent = `${getTimeGreeting()}! Welcome to Sentry.`;
+    sub.textContent = "You are in Guest Screening mode — sign in anytime to save your history.";
+    if (profBtn) profBtn.style.display = "none";
+    if (consoleTag) consoleTag.classList.remove("active");
+  }
+}
+
+function enterApp(user){
+  currentUser = user;
+  const authSubmitBtn = document.getElementById("authSubmit");
+  authSubmitBtn.classList.remove("loading");
+  authSubmitBtn.disabled = false;
+  document.body.classList.add("authed");
+  if (authScreen) {
+    authScreen.classList.add("leaving");
+    authScreen.style.display = "none";
+  }
+  const guestBtnNav = document.getElementById("guestLoginBtn");
+  if (user){
+    document.getElementById("userName").textContent = "Welcome, " + user.name;
+    document.getElementById("userChip").classList.add("active");
+    if (guestBtnNav) guestBtnNav.classList.remove("active");
+    if (user.age != null) document.getElementById("ageInput").value = user.age;
+    updateProfileModal();
+    loadUserHistory();
+  } else {
+    if (guestBtnNav) guestBtnNav.classList.add("active");
+  }
+  updateUserGreeting(user);
+  const hashPage = window.location.hash.replace("#", "");
+  navigateTo(VALID_PAGES.includes(hashPage) ? hashPage : "home", false);
+}
+
+function setAuthMode(m){
+  authMode = m;
+  document.getElementById("authError").classList.remove("active");
+  document.getElementById("tabLogin").classList.toggle("active", m === "login");
+  document.getElementById("tabRegister").classList.toggle("active", m === "register");
+  document.getElementById("authTabs").classList.toggle("register", m === "register");
+  authCard.classList.toggle("register", m === "register");
+  document.querySelector("#authSubmit .btn-label").textContent = m === "register" ? "Create account" : "Log in";
+  document.getElementById("authHeading").textContent = m === "register" ? "Create your Sentry account" : "Sign in to your account";
+  document.getElementById("authSub").textContent = m === "register"
+    ? "Set up a free patient profile to track your screening history."
+    : "Access your saved screening history and personal profile.";
+}
+
+document.getElementById("tabLogin").addEventListener("click", () => setAuthMode("login"));
+document.getElementById("tabRegister").addEventListener("click", () => setAuthMode("register"));
+
+document.getElementById("pwToggleBtn").addEventListener("click", () => {
+  const pw = document.getElementById("authPassword");
+  const btn = document.getElementById("pwToggleBtn");
+  const show = pw.type === "password";
+  pw.type = show ? "text" : "password";
+  btn.textContent = show ? "Hide" : "Show";
+});
+
+document.getElementById("authSubmit").addEventListener("click", async () => {
+  const btn = document.getElementById("authSubmit");
+  if (btn.disabled || btn.classList.contains("loading")) return;
+  const errBox = document.getElementById("authError");
+  errBox.classList.remove("active");
+  errBox.innerHTML = "";
+
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const payload = { email, password };
+
+  if (!email || !email.includes("@")) {
+    errBox.textContent = "Please enter a valid email address.";
+    errBox.classList.add("active");
+    return;
+  }
+  if (!password) {
+    errBox.textContent = "Please enter your password.";
+    errBox.classList.add("active");
+    return;
+  }
+
+  if (authMode === "register") {
+    const name = document.getElementById("authName").value.trim();
+    const ageVal = document.getElementById("authAge").value.trim();
+    const ageNum = ageVal ? parseInt(ageVal, 10) : null;
+    if (!name) {
+      errBox.textContent = "Please enter your full name.";
+      errBox.classList.add("active");
+      return;
+    }
+    if (password.length < 6) {
+      errBox.textContent = "Password must be at least 6 characters.";
+      errBox.classList.add("active");
+      return;
+    }
+    if (ageNum !== null && (isNaN(ageNum) || ageNum < 1 || ageNum > 120)) {
+      errBox.textContent = "Please enter a valid age between 1 and 120.";
+      errBox.classList.add("active");
+      return;
+    }
+    payload.name = name;
+    payload.mobile = document.getElementById("authMobile").value.trim() || null;
+    payload.age = ageNum;
+  }
+
+  btn.disabled = true;
+  btn.classList.add("loading");
+  try {
+    const res = await fetch(API_BASE + (authMode === "register" ? "/register" : "/login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok){
+      const e = await res.json().catch(() => ({}));
+      if (res.status === 404) throw new Error("Accounts aren't enabled on this server build — use guest mode.");
+      const msg = e.detail || "Authentication failed.";
+      if (res.status === 409) {
+        const err = new Error(msg);
+        err.isConflict = true;
+        throw err;
+      }
+      throw new Error(msg);
+    }
+    const d = await res.json();
+    authToken = d.token;
+    localStorage.setItem("sentry_token", d.token);
+    localStorage.setItem("sentry_user", JSON.stringify(d));
+    localStorage.removeItem("sentry_guest");
+    enterApp(d);
+  } catch (e) {
+    btn.disabled = false;
+    btn.classList.remove("loading");
+    errBox.textContent = e.message;
+    if (e.isConflict) {
+      const switchBtn = document.createElement("button");
+      switchBtn.type = "button";
+      switchBtn.textContent = "Log in instead →";
+      switchBtn.onclick = () => setAuthMode("login");
+      errBox.appendChild(switchBtn);
+    }
+    errBox.classList.add("active");
+    authCard.classList.remove("shake");
+    void authCard.offsetWidth;
+    authCard.classList.add("shake");
+  }
+});
+
+document.getElementById("authPassword").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("authSubmit").click();
+});
+
+document.getElementById("guestBtn").addEventListener("click", () => {
+  localStorage.setItem("sentry_guest", "1");
+  enterApp(null);
+});
+
+document.getElementById("guestLoginBtn").addEventListener("click", () => {
+  localStorage.removeItem("sentry_guest");
+  location.reload();
+});
+
+document.getElementById("profileLogoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("sentry_token");
+  localStorage.removeItem("sentry_guest");
+  localStorage.removeItem("sentry_user");
+  location.reload();
+});
+
+/* Boot: token → validate; guest flag → straight in; else show auth screen */
+(function bootAuth(){
+  if (authToken){
+    fetch(API_BASE + "/me", { headers: authHeaders() })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(u => {
+        currentUser = u;
+        localStorage.setItem("sentry_user", JSON.stringify(u));
+        enterApp(u);
+      })
+      .catch(() => {
+        localStorage.removeItem("sentry_token");
+        authToken = null;
+      });
+  } else if (localStorage.getItem("sentry_guest") === "1"){
+    enterApp(null);
+  }
+})();
+
+/* ================= USER PROFILE (view + edit + photo) ================= */
+let editMode = false;
+let pendingPhoto = null;
+
+function setAvatar(photo, name){
+  const av = document.getElementById("profileAvatar");
+  av.innerHTML = "";
+  if (photo) {
+    const img = document.createElement("img");
+    img.src = photo;
+    img.alt = "Profile photo";
+    av.appendChild(img);
+  } else {
+    const span = document.createElement("span");
+    span.textContent = (name || "U").charAt(0).toUpperCase();
+    av.appendChild(span);
+  }
+  const hint = document.createElement("span");
+  hint.className = "avatar-edit-hint";
+  hint.textContent = "change";
+  av.appendChild(hint);
+}
+
+function updateProfileModal(){
+  if (!currentUser) return;
+  setAvatar(currentUser.photo, currentUser.name);
+  document.getElementById("profileName").textContent = currentUser.name;
+  document.getElementById("profileEmail").textContent = currentUser.email;
+  document.getElementById("profileFullName").textContent = currentUser.name;
+  document.getElementById("profileEmailDetail").textContent = currentUser.email;
+  document.getElementById("profileMobile").textContent = currentUser.mobile || "—";
+  document.getElementById("profileAge").textContent = (currentUser.age != null ? currentUser.age : "—");
+}
+
+function setEditMode(on){
+  editMode = on;
+  document.getElementById("profileView").style.display = on ? "none" : "block";
+  document.getElementById("profileEdit").style.display = on ? "block" : "none";
+  document.getElementById("profileEditBtn").style.display = on ? "none" : "";
+  document.getElementById("profileSaveBtn").style.display = on ? "" : "none";
+  if (on){
+    document.getElementById("editName").value = currentUser ? currentUser.name : "";
+    document.getElementById("editMobile").value = (currentUser && currentUser.mobile) ? currentUser.mobile : "";
+    document.getElementById("editAge").value = (currentUser && currentUser.age != null) ? currentUser.age : "";
+    document.getElementById("editPhoto").value = "";
+    pendingPhoto = null;
+  }
+}
+
+function closeProfile(){
+  document.getElementById("profileModal").classList.remove("active");
+  setEditMode(false);
+  updateProfileModal(); // revert unsaved photo preview
+}
+
+document.getElementById("profileCloseX").addEventListener("click", closeProfile);
+document.getElementById("profileModal").addEventListener("click", e => { if (e.target.id === "profileModal") closeProfile(); });
+document.getElementById("profileEditBtn").addEventListener("click", () => setEditMode(true));
+
+document.getElementById("profileAvatar").addEventListener("click", () => {
+  if (!editMode) setEditMode(true);
+  document.getElementById("editPhoto").click();
+});
+
+document.getElementById("editPhoto").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 200;
+      const canvas = document.createElement("canvas");
+      const min = Math.min(img.width, img.height);
+      canvas.width = size; canvas.height = size;
+      canvas.getContext("2d").drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, size, size);
+      pendingPhoto = canvas.toDataURL("image/jpeg", 0.85);
+      setAvatar(pendingPhoto, currentUser ? currentUser.name : "U");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+document.getElementById("profileSaveBtn").addEventListener("click", async () => {
+  if (!authToken || !currentUser) return;
+  const payload = {
+    name: document.getElementById("editName").value.trim() || currentUser.name,
+    mobile: document.getElementById("editMobile").value.trim() || null,
+    age: parseInt(document.getElementById("editAge").value, 10) || null
+  };
+  if (pendingPhoto) payload.photo = pendingPhoto;
+  try {
+    const res = await fetch(API_BASE + "/update-profile", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok){ const e = await res.json().catch(() => ({})); throw new Error(e.detail || "Profile update failed."); }
+    const u = await res.json();
+    currentUser = Object.assign({}, currentUser, u);
+    localStorage.setItem("sentry_user", JSON.stringify(currentUser));
+    document.getElementById("userName").textContent = "Welcome, " + currentUser.name;
+    pendingPhoto = null;
+    updateUserGreeting(currentUser);
+    updateProfileModal();
+    setEditMode(false);
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+function loadUserHistory(){
+  if (!currentUser || !authToken) return;
+  fetch(API_BASE + "/history", { headers: authHeaders() })
+    .then(r => r.ok ? r.json() : [])
+    .then(rows => {
+      const total = rows.length;
+      const avgRisk = total > 0 ? (rows.reduce((sum, r) => sum + r.overall_risk_score, 0) / total).toFixed(2) : "—";
+      const lastLevel = total > 0 ? rows[0].overall_risk_level.toUpperCase() : "—";
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statAvgRisk").textContent = avgRisk;
+      document.getElementById("statLastLevel").textContent = lastLevel;
+
+      const historyList = document.getElementById("profileHistory");
+      if (rows.length === 0){
+        historyList.innerHTML = '<p style="text-align:center;color:#6B7F79;font-size:13px;padding:20px;">No screenings yet</p>';
+      } else {
+        historyList.innerHTML = rows.map(r => `
+          <div class="history-item">
+            <div class="hi-info">
+              <div class="hi-date">${String(r.created_at).replace("T"," ").slice(0,16)}</div>
+              <div class="hi-result">Score: ${Number(r.overall_risk_score).toFixed(2)} · ${r.image_class || "—"}</div>
+            </div>
+            <div class="hi-badge ${r.overall_risk_level}">${r.overall_risk_level}</div>
+          </div>
+        `).join("");
+      }
+    })
+    .catch(() => {});
+}
+
+/* ================= APP ================= */
+function goToStep(n){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.step-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+  document.querySelector(`.step-tab[data-step="${n}"]`).classList.add('active');
+}
+
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const previewWrap = document.getElementById('previewWrap');
+const previewImg = document.getElementById('previewImg');
+const fileNameEl = document.getElementById('fileName');
+const toStep2Btn = document.getElementById('toStep2');
+const uploadError = document.getElementById('uploadError');
+
+uploadZone.addEventListener('click', ()=>fileInput.click());
+uploadZone.addEventListener('dragover', e=>{e.preventDefault(); uploadZone.classList.add('dragover');});
+uploadZone.addEventListener('dragleave', ()=>uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e=>{
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file){
+  uploadError.classList.remove('active');
+  if(!file.type.startsWith('image/')){
+    uploadError.textContent = "Please upload an image file (JPG or PNG).";
+    uploadError.classList.add('active');
+    return;
+  }
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    previewImg.src = e.target.result;
+    previewWrap.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+  fileNameEl.textContent = file.name;
+  toStep2Btn.disabled = false;
+}
+
+toStep2Btn.addEventListener('click', ()=>goToStep(2));
+document.getElementById('backTo1').addEventListener('click', ()=>goToStep(1));
+
+document.querySelectorAll('.toggle-row').forEach(row=>{
+  const field = row.dataset.field;
+  row.querySelectorAll('.toggle-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      row.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      questionnaireState[field] = btn.dataset.val === 'true';
+    });
+  });
+});
+
+document.getElementById('toStep3').addEventListener('click', async ()=>{
+  goToStep(3);
+  document.getElementById('resultLoading').classList.add('active');
+  document.getElementById('resultsBody').classList.remove('active');
+  document.getElementById('resultError').classList.remove('active');
+
+  const lesionWeeks = parseInt(document.getElementById('lesionWeeks').value) || 0;
+  const age = parseInt(document.getElementById('ageInput').value) || 30;
+
+  const formData = new FormData();
+  formData.append('tobacco_use', String(questionnaireState.tobacco_use));
+  formData.append('alcohol_use', String(questionnaireState.alcohol_use));
+  formData.append('gutka_paan_use', String(questionnaireState.gutka_paan_use));
+  formData.append('lesion_duration_weeks', String(lesionWeeks));
+  formData.append('pain_or_bleeding', String(questionnaireState.pain_or_bleeding));
+  formData.append('difficulty_swallowing', String(questionnaireState.difficulty_swallowing));
+  formData.append('family_history', String(questionnaireState.family_history));
+  formData.append('age', String(age));
+  formData.append('file', selectedFile);
+
+  try{
+    const res = await fetch(`${API_BASE}/screen`, {
+      method: 'POST',
+      body: formData
+    });
+    if(!res.ok){
+      const errData = await res.json().catch(()=>({detail:"Something went wrong."}));
+      throw new Error(errData.detail || "Screening request failed.");
+    }
+    const data = await res.json();
+    renderResults(data);
+  }catch(err){
+    document.getElementById('resultLoading').classList.remove('active');
+    const errBox = document.getElementById('resultError');
+    errBox.textContent = "Couldn't complete the screening: " + err.message + " — make sure the backend server is running at " + API_BASE + ".";
+    errBox.classList.add('active');
+  }
+});
+
+function renderResults(data){
+  document.getElementById('resultLoading').classList.remove('active');
+  document.getElementById('resultsBody').classList.add('active');
+
+  const banner = document.getElementById('riskBanner');
+  banner.className = 'risk-banner ' + data.overall_risk_level;
+  document.getElementById('rbLevel').textContent = data.overall_risk_level.toUpperCase() + ' RISK';
+  document.getElementById('rbScore').textContent = data.overall_risk_score.toFixed(2);
+  const summaryMap = {
+    low: 'Low composite screening signal. Continue routine monitoring and consult a clinician if any spot lasts over 3 weeks.',
+    medium: 'Moderate screening signal. Schedule a dental or ENT clinical examination within 1–2 weeks.',
+    high: 'Elevated screening signal. Seek prompt evaluation from a dentist, ENT specialist, or oral surgeon.'
+  };
+  const rbSummary = document.getElementById('rbSummary');
+  if (rbSummary) rbSummary.textContent = summaryMap[data.overall_risk_level] || '';
+  const riskMarker = document.getElementById('riskMarker');
+  if (riskMarker) riskMarker.style.left = Math.min(100, Math.max(0, data.overall_risk_score * 100)).toFixed(1) + '%';
+
+  document.getElementById('imgPred').textContent = data.image_prediction.predicted_class;
+  document.getElementById('imgConf').textContent = (data.image_prediction.confidence*100).toFixed(1) + '%';
+  document.getElementById('imgProb').textContent = (data.image_prediction.cancer_probability*100).toFixed(1) + '%';
+  const probBar = document.getElementById('imgProbBar');
+  if (probBar) probBar.style.width = Math.min(100, Math.max(2, data.image_prediction.cancer_probability * 100)).toFixed(1) + '%';
+
+  document.getElementById('qScore').textContent = data.questionnaire_result.risk_score.toFixed(2);
+  const factorsEl = document.getElementById('qFactors');
+  factorsEl.innerHTML = '';
+  if(data.questionnaire_result.contributing_factors.length === 0){
+    factorsEl.innerHTML = '<span style="font-size:13px;color:#6B7F79;">No major risk factors reported</span>';
+  }else{
+    data.questionnaire_result.contributing_factors.forEach(f=>{
+      const tag = document.createElement('span');
+      tag.className = 'factor-tag';
+      tag.textContent = f;
+      factorsEl.appendChild(tag);
+    });
+  }
+
+  document.getElementById('disclaimerText').textContent = data.disclaimer;
+
+  const clinicCta = document.getElementById('clinicCta');
+  clinicCta.style.display = (data.overall_risk_level === 'medium' || data.overall_risk_level === 'high') ? 'flex' : 'none';
+
+  const heatmapCard = document.getElementById('heatmapCard');
+  if(data.image_prediction.heatmap_image){
+    document.getElementById('heatmapOriginal').src = previewImg.src;
+    document.getElementById('heatmapOverlay').src = data.image_prediction.heatmap_image;
+    heatmapCard.style.display = 'block';
+  }else{
+    heatmapCard.style.display = 'none';
+  }
+
+  lastScreeningContext = data;
+  saveToHistory(data);
+}
+
+function navigateTo(page, updateHash = true){
+  const target = VALID_PAGES.includes(page) ? page : "home";
+  document.querySelectorAll(".app-page").forEach(p => {
+    p.classList.toggle("active", p.id === "page-" + target);
+  });
+  document.querySelectorAll(".nav-link[data-page]").forEach(link => {
+    link.classList.toggle("active", link.dataset.page === target);
+  });
+  if (updateHash && window.location.hash !== "#" + target) {
+    history.pushState(null, "", "#" + target);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+window.addEventListener("hashchange", () => {
+  const h = window.location.hash.replace("#", "");
+  if (VALID_PAGES.includes(h)) navigateTo(h, false);
+});
+
+(function initPageFromHash(){
+  const h = window.location.hash.replace("#", "");
+  if (VALID_PAGES.includes(h)) navigateTo(h, false);
+})();
+
+let lastHospitalParams = null;
+let activeHospitalSpecialty = "all";
+
+function openHospitalFinder(){
+  navigateTo("hospitals");
+  if (!lastHospitalParams) {
+    searchHospitalsByGPS();
+  }
+}
+
+function findClinics(){
+  openHospitalFinder();
+}
+
+async function fetchNearbyHospitals(paramsObj){
+  lastHospitalParams = paramsObj;
+  const errEl = document.getElementById("hospitalError");
+  const loadEl = document.getElementById("hospitalLoading");
+  const gridEl = document.getElementById("hospitalResults");
+  const statusEl = document.getElementById("hospitalStatus");
+  const statusText = document.getElementById("hospitalStatusText");
+  const allMaps = document.getElementById("hospitalAllMapsLink");
+
+  errEl.classList.remove("active");
+  loadEl.classList.add("active");
+  gridEl.innerHTML = "";
+  statusEl.style.display = "none";
+
+  try {
+    const qs = new URLSearchParams({ ...paramsObj, specialty: activeHospitalSpecialty });
+    const res = await fetch(`${API_BASE}/nearby-hospitals?${qs.toString()}`);
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.detail || "Could not look up nearby hospitals.");
+    }
+    const data = await res.json();
+    loadEl.classList.remove("active");
+
+    statusText.textContent = `Showing ${data.hospitals.length} facilities near ${data.location_label}`;
+    allMaps.href = data.google_maps_search_url;
+    allMaps.style.display = "inline";
+    statusEl.style.display = "flex";
+
+    renderHospitalCards(data.hospitals, data.google_maps_search_url);
+  } catch (err) {
+    loadEl.classList.remove("active");
+    errEl.textContent = err.message + " You can also enter a nearby city or search directly on Google Maps.";
+    errEl.classList.add("active");
+  }
+}
+
+function renderHospitalCards(hospitals, fallbackMapsUrl){
+  const grid = document.getElementById("hospitalResults");
+  grid.innerHTML = "";
+  if (!hospitals || hospitals.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "disclaimer-box";
+    empty.style.gridColumn = "1 / -1";
+    empty.appendChild(document.createTextNode("No matching facilities were returned for this filter. Try switching to All care or "));
+    const a = document.createElement("a");
+    a.href = fallbackMapsUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "view hospitals on Google Maps";
+    empty.appendChild(a);
+    empty.appendChild(document.createTextNode("."));
+    grid.appendChild(empty);
+    return;
+  }
+
+  const badgeLabels = {
+    cancer: "Cancer & Oncology",
+    hospital: "Hospital",
+    ent: "ENT Care",
+    dental: "Dental & Oral",
+    clinic: "Clinic"
+  };
+
+  hospitals.forEach(h => {
+    const card = document.createElement("div");
+    card.className = "hospital-card";
+
+    const top = document.createElement("div");
+    top.className = "hc-top";
+
+    const left = document.createElement("div");
+    const badges = document.createElement("div");
+    badges.className = "hc-badges";
+    const catBadge = document.createElement("span");
+    catBadge.className = "hc-badge " + (h.category || "clinic");
+    catBadge.textContent = badgeLabels[h.category] || "Care";
+    badges.appendChild(catBadge);
+
+    if (h.emergency) {
+      const erBadge = document.createElement("span");
+      erBadge.className = "hc-badge er";
+      erBadge.textContent = "24/7 Emergency";
+      badges.appendChild(erBadge);
+    }
+
+    const nameEl = document.createElement("h3");
+    nameEl.className = "hc-name";
+    nameEl.textContent = h.name;
+
+    const specEl = document.createElement("div");
+    specEl.className = "hc-spec";
+    specEl.textContent = h.specialty || "";
+
+    left.appendChild(badges);
+    left.appendChild(nameEl);
+    if (h.specialty) left.appendChild(specEl);
+
+    const distEl = document.createElement("div");
+    distEl.className = "hc-dist";
+    distEl.textContent = h.distance_km != null ? `${h.distance_km.toFixed(1)} km` : "";
+
+    top.appendChild(left);
+    top.appendChild(distEl);
+
+    const meta = document.createElement("div");
+    meta.className = "hc-meta";
+    if (h.address) {
+      const addrDiv = document.createElement("div");
+      addrDiv.textContent = h.address;
+      meta.appendChild(addrDiv);
+    }
+    if (h.phone) {
+      const phDiv = document.createElement("div");
+      const phLink = document.createElement("a");
+      phLink.href = "tel:" + h.phone.replace(/[^+\d]/g, "");
+      phLink.style.color = "var(--teal-deep)";
+      phLink.textContent = "Phone: " + h.phone;
+      phDiv.appendChild(phLink);
+      meta.appendChild(phDiv);
+    }
+    if (h.website) {
+      const webDiv = document.createElement("div");
+      const webLink = document.createElement("a");
+      webLink.href = h.website.startsWith("http") ? h.website : "https://" + h.website;
+      webLink.target = "_blank";
+      webLink.rel = "noopener";
+      webLink.style.color = "var(--teal)";
+      webLink.textContent = "Official website";
+      webDiv.appendChild(webLink);
+      meta.appendChild(webDiv);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "hc-actions";
+
+    const mapA = document.createElement("a");
+    mapA.className = "hc-link ghost";
+    mapA.href = h.maps_url;
+    mapA.target = "_blank";
+    mapA.rel = "noopener";
+    mapA.textContent = "View on Maps";
+
+    const dirA = document.createElement("a");
+    dirA.className = "hc-link primary";
+    dirA.href = h.directions_url;
+    dirA.target = "_blank";
+    dirA.rel = "noopener";
+    dirA.textContent = "Directions";
+
+    actions.appendChild(mapA);
+    actions.appendChild(dirA);
+
+    card.appendChild(top);
+    card.appendChild(meta);
+    card.appendChild(actions);
+    grid.appendChild(card);
+  });
+}
+
+function searchHospitalsByGPS(){
+  const errEl = document.getElementById("hospitalError");
+  const loadEl = document.getElementById("hospitalLoading");
+  errEl.classList.remove("active");
+
+  if (!navigator.geolocation) {
+    errEl.textContent = "Browser GPS is unavailable. Please enter your city or area in the search box.";
+    errEl.classList.add("active");
+    return;
+  }
+
+  loadEl.classList.add("active");
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      fetchNearbyHospitals({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+    },
+    err => {
+      loadEl.classList.remove("active");
+      const q = document.getElementById("hospitalQuery").value.trim();
+      if (q) {
+        fetchNearbyHospitals({ query: q });
+      } else {
+        errEl.textContent = "Location permission was denied or timed out. Please type your city, area, or pincode above and click Search.";
+        errEl.classList.add("active");
+        document.getElementById("hospitalQuery").focus();
+      }
+    },
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+  );
+}
+
+function searchHospitalsByQuery(){
+  const q = document.getElementById("hospitalQuery").value.trim();
+  const errEl = document.getElementById("hospitalError");
+  if (!q) {
+    errEl.textContent = "Please enter a city, area, or pincode, or click 'Use my current location'.";
+    errEl.classList.add("active");
+    return;
+  }
+  fetchNearbyHospitals({ query: q });
+}
+
+document.getElementById("hospitalQuery").addEventListener("keydown", e => {
+  if (e.key === "Enter") searchHospitalsByQuery();
+});
+
+document.querySelectorAll("#hospitalFilters .filter-pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#hospitalFilters .filter-pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeHospitalSpecialty = btn.dataset.spec;
+    if (lastHospitalParams) {
+      fetchNearbyHospitals(lastHospitalParams);
+    }
+  });
+});
+
+function saveToHistory(data){
+  if (!authToken) return;
+  fetch(API_BASE + "/history", {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      overall_risk_level: data.overall_risk_level,
+      overall_risk_score: data.overall_risk_score,
+      image_class: data.image_prediction.predicted_class
+    })
+  })
+  .then(() => loadUserHistory())
+  .catch(()=>{});
+}
+
+/* ================= TWO-AUDIENCE PDF REPORT ================= */
+const RISK_WORDING = {
+  low: {
+    title: "LOW RISK",
+    plain: "Nothing in your photo or your answers looks worrying right now. Most spots like this are harmless — for example a small ulcer or irritation — and usually heal on their own within 2–3 weeks. Keep an eye on it: if it is still there after 3 weeks, or it grows, bleeds or becomes painful, get it checked.",
+    clinical: "Composite score < 0.25. No malignancy-suggestive visual features detected by the image classifier; questionnaire burden minimal. Routine self-monitoring advised; re-evaluate if lesion persists beyond 3 weeks or changes in morphology."
+  },
+  medium: {
+    title: "MEDIUM RISK",
+    plain: "There is something here that a doctor or dentist should look at soon — not as an emergency, but not something to ignore either. In most cases it will still turn out to be harmless, but the only way to know for sure is a proper check-up. Please book one within the next 1–2 weeks.",
+    clinical: "Composite score 0.25–0.5. Image-classifier and/or questionnaire findings warrant professional oral examination within 1–2 weeks. Biopsy / histopathology if clinically indicated."
+  },
+  high: {
+    title: "HIGH RISK",
+    plain: "Please book an appointment with a doctor, dentist or ear-nose-throat (ENT) specialist as soon as you can — ideally this week. This is NOT a diagnosis of cancer; infections and harmless growths can also produce a high score. But at this level, getting checked promptly is very important.",
+    clinical: "Composite score >= 0.5. Findings sufficiently concerning to warrant prompt referral (dentist / ENT / oral & maxillofacial surgeon). Clinical examination and histopathological confirmation recommended."
+  }
+};
+
+const FACTOR_WORDS = {
+  "Tobacco use": "Tobacco — smoking or chewing — is one of the strongest causes of oral cancer.",
+  "Gutka/paan/areca nut use": "Gutka, paan and areca (supari) contain cancer-causing substances and are a major risk.",
+  "Regular alcohol use": "Frequent alcohol irritates the mouth lining and multiplies the harm of tobacco.",
+  "Lesion pain or bleeding": "A sore that bleeds or keeps hurting should always be examined.",
+  "Difficulty swallowing": "Pain or a lump-feeling when swallowing needs a doctor's examination.",
+  "Family history": "Cancer in close family members slightly raises your own risk.",
+  "Lesion persisting 3+ weeks": "A spot that has not healed in 3 weeks is the single most important warning sign — harmless ulcers usually heal by then.",
+  "Age 40+": "Risk rises gradually after 40, so check-ups matter more."
+};
+
+const NEXT_STEPS = {
+  low: [
+    "No action needed today. Re-check the area weekly in good light.",
+    "See a dentist if the spot is still present after 3 weeks, or if it grows, bleeds or becomes painful.",
+    "Cutting down tobacco and alcohol is the single best thing you can do for your mouth."
+  ],
+  medium: [
+    "Book a check-up with a dentist or ENT within 1–2 weeks.",
+    "Bring this report and note the date you first noticed the spot.",
+    "Most medium results still turn out to be harmless — the appointment is to make sure.",
+    "Until then, avoid irritating the area (very hot/spicy food, tobacco, alcohol)."
+  ],
+  high: [
+    "Book an appointment as soon as possible — ideally this week — with a dentist, ENT or oral surgeon.",
+    "Bring this report; it gives the doctor a useful starting point.",
+    "Remember: this is not a cancer diagnosis. Only an in-person exam (and, if needed, a small biopsy) can confirm anything.",
+    "If you develop severe pain, bleeding, or trouble swallowing or breathing, seek care immediately."
+  ]
+};
+
+function generatePdfReport(){
+  if(!lastScreeningContext){
+    alert("Please complete a screening first.");
+    return;
+  }
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    alert("The PDF generator library is unavailable right now. Please check your internet connection and reload.");
+    return;
+  }
+  const R = lastScreeningContext;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210, M = 15, TW = W - M * 2;
+  let y = 0;
+  const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
+  const lvl = (R.overall_risk_level || "low").toLowerCase();
+  const words = RISK_WORDING[lvl];
+  const img = R.image_prediction || {};
+  const q = R.questionnaire_result || {};
+  const factors = q.contributing_factors || [];
+
+  const teal   = [19, 74, 70];
+  const ink    = [18, 38, 34];
+  const gray   = [90, 110, 105];
+  const soft   = [60, 80, 75];
+  const factorColor = [120, 80, 40];
+
+  const ensure = h => { if (y + h > 283) { doc.addPage(); y = 15; } };
+  const para = (str, size, style, color, gap = 4) => {
+    doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color);
+    const l = doc.splitTextToSize(str, TW);
+    ensure(l.length * size * 0.45 + gap);
+    doc.text(l, M, y); y += l.length * size * 0.45 + gap;
+  };
+  const heading = t => {
+    ensure(16); doc.setDrawColor(...teal); doc.setLineWidth(0.6);
+    doc.line(M, y, W - M, y); y += 6;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...ink);
+    doc.text(t, M, y); y += 7;
+  };
+  const metric = (label, value, plain) => {
+    ensure(12);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...ink);
+    doc.text(label + ": " + value, M, y); y += 5;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...soft);
+    const l = doc.splitTextToSize("In plain words: " + plain, TW - 4);
+    ensure(l.length * 4.4);
+    doc.text(l, M + 4, y); y += l.length * 4.4 + 4;
+  };
+
+  doc.setFillColor(...teal); doc.rect(0, 0, W, 30, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("SENTRY", M, 12);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text("Oral Health Screening Report", M, 19);
+  const now = new Date();
+  doc.setFontSize(8); doc.text("Generated: " + now.toLocaleString(), M, 25);
+  y = 38;
+
+  const band = { low: [52, 140, 90], medium: [200, 130, 30], high: [190, 50, 50] }[lvl];
+  doc.setFillColor(...band); doc.roundedRect(M, y, TW, 13, 2, 2, "F");
+  doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(12);
+  doc.text("OVERALL RESULT: " + words.title + "   (score " + (R.overall_risk_score ?? 0).toFixed(2) + " / 1.00)", M + 5, y + 8.5);
+  y += 19;
+
+  para("What this means for you", 11, "bold", [...ink], 2);
+  para("Your combined score is " + (R.overall_risk_score ?? 0).toFixed(2) + " out of 1.00, which sits in the " + words.title.toLowerCase() + " band. " + words.plain, 10, "normal", [...soft]);
+  para("Clinical summary", 11, "bold", [...ink], 2);
+  para(words.clinical, 10, "normal", [...soft]);
+
+  heading("1. Photo analysis (AI image model)");
+  const cls = (img.predicted_class || "").toLowerCase();
+  metric(
+    "Model's best guess",
+    img.predicted_class || "—",
+    cls.includes("non")
+      ? "The patterns in your photo look closer to harmless tissue than to cancer, based on what the model has seen before."
+      : "The patterns in your photo look closer to cancerous tissue than to harmless tissue. This is a signal to get checked, not a diagnosis."
+  );
+  metric(
+    "Cancer probability",
+    pct(img.cancer_probability),
+    "Roughly " + pct(img.cancer_probability) + " is the model's estimate that the patterns in this photo resemble cancerous tissue rather than harmless tissue."
+  );
+  metric(
+    "Model confidence",
+    pct(img.confidence),
+    "How sure the model is about its own reading of the photo — " + pct(img.confidence) + " this time."
+  );
+
+  if (img.heatmap_image) {
+    ensure(88);
+    try {
+      doc.addImage(img.heatmap_image, "PNG", M, y, 80, 80);
+      y += 84;
+      para("Where the model looked: the warm (red/orange) areas on this overlay are the parts of your photo that influenced the AI's reading the most. It is shown for transparency — it is not a map of disease.", 9, "normal", [...gray]);
+    } catch (e) { /* image embedding failure is non-fatal */ }
+  }
+
+  heading("2. Symptom & lifestyle check");
+  metric(
+    "Questionnaire risk score",
+    (q.risk_score ?? 0).toFixed(2) + " / 1.00",
+    "Your answers added up to " + (q.risk_score ?? 0).toFixed(2) + " on a scale where 0 means 'nothing concerning reported' and 1 means 'many strong risk factors reported'."
+  );
+  if (factors.length) {
+    para("Answers that raised your score:", 10, "bold", [...ink], 2);
+    factors.forEach(f => {
+      ensure(10);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(...factorColor);
+      doc.text("• " + f, M + 2, y); y += 5;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...gray);
+      const l = doc.splitTextToSize(FACTOR_WORDS[f] || "", TW - 8);
+      ensure(l.length * 4.2); doc.text(l, M + 6, y); y += l.length * 4.2 + 3;
+    });
+  } else {
+    para("No major lifestyle or symptom risk factors were reported. That is good — continue regular self-checks.", 10, "normal", [...soft]);
+  }
+
+  heading("3. How this score was built");
+  para(
+    "Overall score = 70% photo analysis + 30% symptom answers. Bands: 0.00–0.24 low, 0.25–0.49 medium, 0.50–1.00 high. The bars are set deliberately low on purpose: for screening, it is better to double-check something harmless than to miss something serious. A medium or high score is a nudge to get checked — not a cancer diagnosis.",
+    9.5, "normal", [...soft]
+  );
+
+  heading("4. Suggested next steps");
+  NEXT_STEPS[lvl].forEach(s => {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...soft);
+    const l = doc.splitTextToSize("• " + s, TW - 4);
+    ensure(l.length * 4.4 + 2); doc.text(l, M + 2, y); y += l.length * 4.4 + 2;
+  });
+
+  heading("5. For the attending clinician");
+  [
+    "Model: CNN (MobileNetV2 backbone) trained on clinical oral lesion photographs; input 224x224 px, rescaled 1/255; class map {0: cancer, 1: non-cancer}.",
+    "Image output: predicted class '" + (img.predicted_class || "-") + "', cancer_probability=" + (img.cancer_probability ?? "-") + ", confidence=" + (img.confidence ?? "-") + ".",
+    "Questionnaire: weighted score " + (q.risk_score ?? "-") + "; factors: " + (factors.length ? factors.join(", ") : "none reported") + ".",
+    "Composite: 0.7*image + 0.3*questionnaire = " + (R.overall_risk_score ?? "-") + "; bands low <0.25 <= medium <0.5 <= high. Thresholds deliberately sensitive (screening use).",
+    "Explainability: Grad-CAM overlay (last conv block 'out_relu') included in Section 1.",
+    "This tool is a screening aid only and does not replace clinical examination. Histopathology remains the diagnostic gold standard."
+  ].forEach(b => {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(70, 70, 70);
+    const l = doc.splitTextToSize("• " + b, TW - 4);
+    ensure(l.length * 4 + 2); doc.text(l, M + 2, y); y += l.length * 4 + 2;
+  });
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7.5); doc.setTextColor(130, 130, 130);
+    doc.text("Sentry is an AI screening aid, not a diagnostic tool. Confirm with a qualified doctor or dentist. Images are not stored after analysis.", M, 292);
+    doc.text("Page " + i + " of " + pages, W - M, 292, { align: "right" });
+  }
+  doc.save("Sentry-Report-" + now.toISOString().slice(0, 10) + ".pdf");
+}
+
+document.getElementById('downloadPdfBtn').addEventListener('click', generatePdfReport);
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  selectedFile = null;
+  fileInput.value = '';
+  previewWrap.style.display = 'none';
+  toStep2Btn.disabled = true;
+  Object.keys(questionnaireState).forEach(k=>questionnaireState[k]=false);
+  document.querySelectorAll('.toggle-row').forEach(row=>{
+    row.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('selected'));
+    row.querySelector('[data-val="false"]').classList.add('selected');
+  });
+  document.getElementById('lesionWeeks').value = 0;
+  document.getElementById('ageInput').value = 30;
+  lastScreeningContext = null;
+  goToStep(1);
+});
+
+// ---- Chat assistant ----
+const chatToggle = document.getElementById('chatToggle');
+const chatPanel = document.getElementById('chatPanel');
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const chatSend = document.getElementById('chatSend');
+
+chatToggle.addEventListener('click', ()=>{
+  chatPanel.classList.toggle('open');
+  if(chatPanel.classList.contains('open')) chatInput.focus();
+});
+
+function addBubble(role, text){
+  const emptyNote = chatMessages.querySelector('.chat-empty-note');
+  if(emptyNote) emptyNote.remove();
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble ' + role;
+  bubble.textContent = text;
+  chatMessages.appendChild(bubble);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return bubble;
+}
+
+function askSuggested(promptText){
+  chatInput.value = promptText;
+  sendChatMessage();
+}
+
+async function sendChatMessage(){
+  const text = chatInput.value.trim();
+  if(!text || chatSend.disabled) return;
+  chatInput.value = '';
+  chatSend.disabled = true;
+  addBubble('user', text);
+  chatHistory.push({role:'user', content:text});
+
+  const typingBubble = document.createElement('div');
+  typingBubble.className = 'chat-bubble typing';
+  typingBubble.textContent = 'Thinking…';
+  chatMessages.appendChild(typingBubble);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  try{
+    const res = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        message: text,
+        screening_context: lastScreeningContext
+          ? {
+              overall_risk_level: lastScreeningContext.overall_risk_level,
+              overall_risk_score: lastScreeningContext.overall_risk_score,
+              image_prediction: {
+                predicted_class: lastScreeningContext.image_prediction.predicted_class,
+                confidence: lastScreeningContext.image_prediction.confidence,
+                cancer_probability: lastScreeningContext.image_prediction.cancer_probability,
+                risk_level: lastScreeningContext.image_prediction.risk_level
+              },
+              questionnaire_result: {
+                risk_score: lastScreeningContext.questionnaire_result.risk_score,
+                risk_level: lastScreeningContext.questionnaire_result.risk_level,
+                contributing_factors: lastScreeningContext.questionnaire_result.contributing_factors
+              }
+            }
+          : null,
+        history: chatHistory.slice(0, -1)
+      })
+    });
+    typingBubble.remove();
+    if(!res.ok){
+      chatHistory.pop();
+      const errData = await res.json().catch(()=>({detail:"The assistant couldn't respond."}));
+      addBubble('assistant', errData.detail || "Something went wrong reaching the assistant.");
+      return;
+    }
+    const data = await res.json();
+    addBubble('assistant', data.reply);
+    chatHistory.push({role:'assistant', content:data.reply});
+  }catch(err){
+    chatHistory.pop();
+    typingBubble.remove();
+    addBubble('assistant', "Couldn't reach the assistant — make sure the backend server is running.");
+  }finally{
+    chatSend.disabled = false;
+  }
+}
+
+chatSend.addEventListener('click', sendChatMessage);
+chatInput.addEventListener('keydown', e=>{
+  if(e.key === 'Enter') sendChatMessage();
+});
+</script>
+
+</body>
+</html>

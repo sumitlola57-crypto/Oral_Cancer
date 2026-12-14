@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+tensorflow
+pillow
+python-multipart
+groq
+python-dotenv
+httpx

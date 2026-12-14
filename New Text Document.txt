@@ -1,0 +1,24 @@
+1
+Get the dataset
+Search Kaggle for an oral cancer / oral lesion image dataset (there are a few with labeled 'cancer' vs 'non-cancer' or 'benign' vs 'malignant' classes). Download it and look at image counts per class — this tells you if you'll need heavy augmentation.
+2
+Train the CNN model
+Use transfer learning on MobileNetV2 or EfficientNetB0 in TensorFlow/Keras (same approach you explored for TFLite earlier, just skip the .tflite conversion since this is server-side). Start in Google Colab for free GPU access. Aim for a working baseline first, then improve accuracy.
+3
+Save and test the model
+Export the trained model as a Keras .h5 or SavedModel file. Write a small local Python script that loads it and classifies a test image, so you know it works before wiring up any backend.
+4
+Build the FastAPI backend
+Create a /predict endpoint that accepts an image upload and returns the model's prediction. Test it locally using FastAPI's built-in Swagger docs (localhost:8000/docs) before touching the frontend at all.
+5
+Add the risk questionnaire endpoint
+Build /risk-score as a simple function — no ML needed, just weighted scoring logic based on the form answers (tobacco use, lesion duration, etc). Keep it separate from the image endpoint so each piece stays testable on its own.
+6
+Build the frontend
+Start simple: an HTML/JS or React page with an image upload field and the questionnaire form. Call your two backend endpoints, combine the results, and display a risk level with the medical disclaimer.
+7
+Add the clinic finder
+Wire in the Google Maps API (you already have this from RapidCare) to show nearby clinics when risk is medium/high. This can come after the core flow works end-to-end.
+8
+Deploy for demo day
+Push the backend to Render or Railway (free tier) and the frontend to Vercel or Netlify. Test the live link on a phone, since judges will likely try it on mobile.
